@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erro Tipo II</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 780px; margin: 24px auto; padding: 0 16px; color: #222; background: #fafafa; line-height: 1.5; }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: center; font-size: 0.95rem; }
+  th { background: #f0f0f0; }
+  .err { color: #c0392b; font-weight: bold; }
+  .ok { color: #2e7d32; font-weight: bold; }
+  .ctrl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .ctrl label { min-width: 110px; }
+  input[type=range] { flex: 1; min-width: 180px; }
+  button { background: #2c6fbb; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 0.95rem; }
+  button:hover { background: #1f5694; }
+  #grid { display: grid; grid-template-columns: repeat(40, 1fr); gap: 2px; margin-top: 10px; }
+  .cell { aspect-ratio: 1; background: #9ec5ec; border-radius: 2px; }
+  .cell.e { background: #e67e22; }
+  .legend span { display: inline-block; margin-right: 14px; font-size: 0.9rem; }
+  .sw { display: inline-block; width: 12px; height: 12px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+  svg text { font-size: 12px; fill: #333; }
+  .small { font-size: 0.85rem; color: #555; }
+  .formula { text-align: center; font-size: 1.05rem; background: #f4f7fb; border-radius: 8px; padding: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Erro Tipo II (falso negativo)</h1>
+<p class="small">Entenda o erro tipo II visualmente: não rejeitar a hipótese nula <em>H₀</em> quando ela é falsa, ou seja, deixar de detectar um efeito que existe.</p>
+
+<div class="card">
+  <h2>1. Ideia central</h2>
+  <p>Quando existe efeito real (<em>H₁</em> é verdadeira), a estatística de teste tende a ficar deslocada da região onde <em>H₀</em> seria aceita. Mesmo assim, por causa da variabilidade amostral, ela pode cair dentro da região de não rejeição. Isso é o erro tipo II, com probabilidade <strong>β</strong>.</p>
+  <table>
+    <tr><th></th><th>H₀ verdadeira</th><th>H₀ falsa</th></tr>
+    <tr><th>Não rejeitar H₀</th><td class="ok">Decisão correta</td><td class="err">Erro tipo II (β)</td></tr>
+    <tr><th>Rejeitar H₀</th><td class="err">Erro tipo I (α)</td><td class="ok">Decisão correta (poder = 1 − β)</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>2. Curvas sob H₀ e sob H₁</h2>
+  <p class="small">Sob H₀, a estatística padronizada segue N(0,1). Sob H₁, ela segue N(δ,1), deslocada pelo tamanho do efeito δ. Ajuste α e δ para ver como β muda.</p>
+  <div class="ctrl">
+    <label for="alpha">α (nível):</label>
+    <input type="range" id="alpha" min="0.001" max="0.2" step="0.001" value="0.05">
+    <strong id="alphaVal">0.050</strong>
+  </div>
+  <div class="ctrl">
+    <label for="delta">δ (efeito):</label>
+    <input type="range" id="delta" min="0" max="5" step="0.05" value="2">
+    <strong id="deltaVal">2.00</strong>
+  </div>
+  <svg id="plot" viewBox="0 0 700 340" width="100%"></svg>
+  <div class="legend">
+    <span><span class="sw" style="background:#e67e22"></span>Área laranja = β (erro tipo II, sob H₁)</span>
+    <span><span class="sw" style="background:#9ec5ec"></span>Área azul = poder (sob H₁)</span>
+    <span><span class="sw" style="background:#e74c3c"></span>Caudas vermelhas = α (sob H₀)</span>
+  </div>
+  <div class="formula" id="formula" style="margin-top:12px"></div>
+</div>
+
+<div class="card">
+  <h2>3. Simulação: 1000 testes em que H₁ é verdadeira</h2>
+  <p class="small">Cada quadrado é um teste em um mundo onde existe efeito δ. Quadrados laranjas são falhas em detectar o efeito (erro tipo II). Quadrados azuis são detecções corretas. A proporção de laranjas se aproxima de β.</p>
+  <div class="ctrl">
+    <button id="simBtn">Simular 1000 testes</button>
+    <button id="resetBtn" style="background:#7f8c8d">Zerar acumulado</button>
+  </div>
+  <div id="simResult" class="small"></div>
+  <div id="grid"></div>
+</div>
+
+<div class="card">
+  <h2>4. Mensagem principal</h2>
+  <p>O erro tipo II depende de três fatores: o <strong>tamanho do efeito</strong> (quanto maior δ, menor β), o <strong>nível α</strong> (quanto menor α, maior β, pois a região de rejeição fica mais restrita) e o <strong>tamanho da amostra</strong> (amostras maiores reduzem o erro padrão e, portanto, β). Por isso, "não rejeitar H₀" não significa que H₀ seja verdadeira. Pode ser apenas um teste com pouco poder.</p>
+</div>
+
+<div class="card">
+  <h2>Referências</h2>
+  <ul class="small">
+    <li>Neyman, J.; Pearson, E. S. (1933). On the problem of the most efficient tests of statistical hypotheses. <em>Philosophical Transactions of the Royal Society A</em>, 231, 289–337.</li>
+    <li>Casella, G.; Berger, R. L. (2002). <em>Statistical Inference</em> (2ª ed.). Duxbury. Cap. 8 (testes de hipóteses, função poder).</li>
+    <li>Lehmann, E. L.; Romano, J. P. (2005). <em>Testing Statistical Hypotheses</em> (3ª ed.). Springer. Capítulo 3 (função poder e erro tipo II).</li>
+    <li>Cohen, J. (1988). <em>Statistical Power Analysis for the Behavioral Sciences</em> (2ª ed.). Lawrence Erlbaum.</li>
+  </ul>
+</div>
+
+<script>
+  const W = 700, H = 340, padL = 40, padR = 20, padT = 20, padB = 40;
+  const XMIN = -4, XMAX = 7;
+  const X = z => padL + (z - XMIN) / (XMAX - XMIN) * (W - padL - padR);
+  const Y = d => H - padB - d / 0.42 * (H - padT - padB);
+
+  function erf(x) {
+    const s = x < 0 ? -1 : 1; x = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * x);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return s * y;
+  }
+  const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+  const phi = z => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+  const phiM = (z, m) => phi(z - m);
+  function qnorm(p) {
+    let lo = -10, hi = 10;
+    for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (Phi(m) < p) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function randn() {
+    let u = 0; while (u === 0) u = Math.random();
+    const v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  const alphaInput = document.getElementById('alpha');
+  const deltaInput = document.getElementById('delta');
+  const svg = document.getElementById('plot');
+
+  function areaPath(f, a, b, base) {
+    let d = `M${X(a)},${Y(base)}`;
+    for (let z = a; z <= b + 1e-9; z += 0.02) d += ` L${X(z)},${Y(f(z))}`;
+    d += ` L${X(b)},${Y(base)} Z`;
+    return d;
+  }
+
+  function drawPlot() {
+    const alpha = +alphaInput.value;
+    const delta = +deltaInput.value;
+    const zc = qnorm(1 - alpha / 2);
+    const beta = Phi(zc - delta) - Phi(-zc - delta);
+    const power = 1 - beta;
+
+    document.getElementById('alphaVal').textContent = alpha.toFixed(3);
+    document.getElementById('deltaVal').textContent = delta.toFixed(2);
+    document.getElementById('formula').innerHTML =
+      `Região de não rejeição: |Z| ≤ ${zc.toFixed(3)} &nbsp;|&nbsp; β = P(|Z| ≤ ${zc.toFixed(2)} | δ = ${delta.toFixed(2)}) = <strong>${beta.toFixed(3)}</strong> &nbsp;|&nbsp; Poder = 1 − β = <strong>${power.toFixed(3)}</strong>`;
+
+    let s = '';
+    // H1: azul claro inteiro (poder), depois laranja na região de não rejeição (β)
+    s += `<path d="${areaPath(z => phiM(z, delta), XMIN, XMAX, 0)}" fill="rgba(158,197,236,0.55)"/>`;
+    s += `<path d="${areaPath(z => phiM(z, delta), -zc, zc, 0)}" fill="rgba(230,126,34,0.75)"/>`;
+    // H0: caudas vermelhas (α)
+    s += `<path d="${areaPath(phi, -4, -zc, 0)}" fill="rgba(231,76,60,0.45)"/>`;
+    s += `<path d="${areaPath(phi, zc, 4, 0)}" fill="rgba(231,76,60,0.45)"/>`;
+
+    // curvas
+    let c0 = '', c1 = '';
+    for (let z = XMIN; z <= XMAX + 1e-9; z += 0.02) {
+      c0 += (c0 ? ' L' : 'M') + `${X(z)},${Y(phi(z))}`;
+      c1 += (c1 ? ' L' : 'M') + `${X(z)},${Y(phiM(z, delta))}`;
+    }
+    s += `<path d="${c0}" fill="none" stroke="#7f8c8d" stroke-width="2" stroke-dasharray="6 4"/>`;
+    s += `<path d="${c1}" fill="none" stroke="#2c6fbb" stroke-width="2.5"/>`;
+
+    // eixo
+    s += `<line x1="${padL}" y1="${Y(0)}" x2="${W - padR}" y2="${Y(0)}" stroke="#666"/>`;
+    for (let t = XMIN; t <= XMAX; t++) {
+      s += `<line x1="${X(t)}" y1="${Y(0)}" x2="${X(t)}" y2="${Y(0) + 5}" stroke="#666"/>`;
+      s += `<text x="${X(t)}" y="${Y(0) + 18}" text-anchor="middle">${t}</text>`;
+    }
+    s += `<text x="${W - padR}" y="${H - 6}" text-anchor="end">Estatística de teste Z</text>`;
+
+    // linhas críticas
+    for (const z of [-zc, zc]) {
+      s += `<line x1="${X(z)}" y1="${Y(0)}" x2="${X(z)}" y2="${Y(0.42) + 4}" stroke="#c0392b" stroke-dasharray="4 3"/>`;
+    }
+    s += `<text x="${X(-zc)}" y="${Y(0.42) - 2}" text-anchor="middle" fill="#c0392b">−${zc.toFixed(2)}</text>`;
+    s += `<text x="${X(zc)}" y="${Y(0.42) - 2}" text-anchor="middle" fill="#c0392b">+${zc.toFixed(2)}</text>`;
+
+    // rótulos
+    s += `<text x="${X(0)}" y="${Y(0.05)}" text-anchor="middle" fill="#7a4a12" font-weight="bold">β = ${beta.toFixed(2)}</text>`;
+    s += `<text x="${X(-0)}" y="${Y(phi(0)) - 4}" text-anchor="middle" fill="#7f8c8d">H₀</text>`;
+    s += `<text x="${X(delta)}" y="${Y(phi(0)) - 4}" text-anchor="middle" fill="#2c6fbb">H₁</text>`;
+
+    svg.innerHTML = s;
+  }
+  alphaInput.addEventListener('input', drawPlot);
+  deltaInput.addEventListener('input', drawPlot);
+  drawPlot();
+
+  // Simulação
+  const grid = document.getElementById('grid');
+  const N = 1000;
+  let totalTests = 0, totalErr = 0;
+  for (let i = 0; i < N; i++) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    grid.appendChild(c);
+  }
+
+  function simulate() {
+    const alpha = +alphaInput.value;
+    const delta = +deltaInput.value;
+    const zc = qnorm(1 - alpha / 2);
+    const beta = Phi(zc - delta) - Phi(-zc - delta);
+    const cells = grid.children;
+    let errs = 0;
+    for (let i = 0; i < N; i++) {
+      const z = delta + randn();
+      const miss = Math.abs(z) <= zc;
+      cells[i].className = 'cell' + (miss ? ' e' : '');
+      if (miss) errs++;
+    }
+    totalTests += N; totalErr += errs;
+    const pct = (100 * errs / N).toFixed(1);
+    const acumPct = (100 * totalErr / totalTests).toFixed(2);
+    document.getElementById('simResult').innerHTML =
+      `Nesta rodada: <span class="err">${errs}</span> falhas em detectar o efeito de ${N} (${pct}%). ` +
+      `Esperado: β × 1000 ≈ ${(beta * N).toFixed(0)}.<br>` +
+      `Acumulado: ${totalErr} de ${totalTests} testes (${acumPct}%), que deve se aproximar de β ≈ ${beta.toFixed(3)} (com α = ${alpha.toFixed(3)} e δ = ${delta.toFixed(2)}).`;
+  }
+  document.getElementById('simBtn').addEventListener('click', simulate);
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    totalTests = 0; totalErr = 0;
+    for (const c of grid.children) c.className = 'cell';
+    document.getElementById('simResult').innerHTML = 'Acumulado zerado.';
+  });
+</script>
+</body>
+</html>
